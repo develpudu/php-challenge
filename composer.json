@@ -5,16 +5,17 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "slim/slim": "^4.12",
-        "slim/psr7": "^1.6",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "firebase/php-jwt": "^6.8",
+        "monolog/monolog": "^3.5",
+        "php-di/php-di": "^7.0",
         "psr/http-message": "^1.1",
         "psr/http-server-handler": "^1.0",
         "psr/http-server-middleware": "^1.0",
-        "firebase/php-jwt": "^6.8",
-        "monolog/monolog": "^3.5",
-        "vlucas/phpdotenv": "^5.5",
-        "ext-pdo": "*",
-        "ext-json": "*"
+        "slim/psr7": "^1.6",
+        "slim/slim": "^4.12",
+        "vlucas/phpdotenv": "^5.5"
     },
     "require-dev": {
         "phpunit/phpunit": "^9.6",

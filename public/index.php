@@ -2,24 +2,36 @@
 
 declare(strict_types=1);
 
-use Slim\Factory\AppFactory;
+use App\App\Application;
+use Dotenv\Dotenv;
 
-require __DIR__ . '/../vendor/autoload.php';
+// Load Composer autoloader
+require_once __DIR__ . '/../vendor/autoload.php';
 
 // Load environment variables
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/..');
-$dotenv->load();
+$dotenv = Dotenv::createImmutable(__DIR__ . '/..');
+$dotenv->safeLoad();
 
-// Create Slim app
-$app = AppFactory::create();
+// Set default timezone
+date_default_timezone_set($_ENV['APP_TIMEZONE'] ?? 'UTC');
 
-// Add error middleware
-$app->addErrorMiddleware(true, true, true);
-
-// Basic route for testing
-$app->get('/', function ($request, $response, $args) {
-    $response->getBody()->write('Urbano Express API - Ready for development');
-    return $response;
-});
-
-$app->run();
+// Create and run application
+try {
+    $application = new Application();
+    $application->run();
+} catch (Throwable $e) {
+    // Log the error if possible
+    error_log('Application startup error: ' . $e->getMessage());
+    
+    // Return a generic error response
+    http_response_code(500);
+    header('Content-Type: application/json');
+    echo json_encode([
+        'success' => false,
+        'error' => [
+            'code' => 'INTERNAL_ERROR',
+            'message' => 'An internal server error occurred',
+            'status' => 500
+        ]
+    ]);
+}
