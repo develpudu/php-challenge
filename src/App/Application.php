@@ -83,17 +83,35 @@ class Application
             return $response->withHeader('Content-Type', 'application/json');
         });
 
-        // Root endpoint (public)
+        // Frontend routes (serve HTML)
         $this->app->get('/', function (Request $request, Response $response) {
-            $data = [
-                'message' => 'Urbano Express API',
-                'version' => '1.0.0',
-                'documentation' => '/docs',
-                'health' => '/health'
-            ];
+            // Check if request accepts HTML (browser) or JSON (API client)
+            $acceptHeader = $request->getHeaderLine('Accept');
             
-            $response->getBody()->write(json_encode($data));
-            return $response->withHeader('Content-Type', 'application/json');
+            if (strpos($acceptHeader, 'text/html') !== false || strpos($acceptHeader, '*/*') !== false) {
+                // Serve frontend HTML
+                $htmlContent = file_get_contents(__DIR__ . '/../../public/views/layout.html');
+                $response->getBody()->write($htmlContent);
+                return $response->withHeader('Content-Type', 'text/html');
+            } else {
+                // Serve API info as JSON
+                $data = [
+                    'message' => 'Urbano Express API',
+                    'version' => '1.0.0',
+                    'documentation' => '/docs',
+                    'health' => '/health'
+                ];
+                
+                $response->getBody()->write(json_encode($data));
+                return $response->withHeader('Content-Type', 'application/json');
+            }
+        });
+
+        // Frontend app route (for SPA routing)
+        $this->app->get('/app[/{path:.*}]', function (Request $request, Response $response) {
+            $htmlContent = file_get_contents(__DIR__ . '/../../public/views/layout.html');
+            $response->getBody()->write($htmlContent);
+            return $response->withHeader('Content-Type', 'text/html');
         });
 
         // Authentication routes (public)

@@ -31,8 +31,16 @@ class AppContainer
             },
 
             // Repositories
+            \App\Repositories\OrderRepositoryInterface::class => function (Container $c) {
+                return new OrderRepository($c->get(Database::class));
+            },
+
             OrderRepository::class => function (Container $c) {
                 return new OrderRepository($c->get(Database::class));
+            },
+
+            \App\Repositories\AuthTokenRepositoryInterface::class => function (Container $c) {
+                return new AuthTokenRepository($c->get(Database::class));
             },
 
             AuthTokenRepository::class => function (Container $c) {
@@ -45,11 +53,11 @@ class AppContainer
             },
 
             OrderService::class => function (Container $c) {
-                return new OrderService($c->get(OrderRepository::class));
+                return new OrderService($c->get(\App\Repositories\OrderRepositoryInterface::class));
             },
 
             AuthService::class => function (Container $c) {
-                return new AuthService($c->get(AuthTokenRepository::class));
+                return new AuthService($c->get(\App\Repositories\AuthTokenRepositoryInterface::class));
             },
 
             // Controllers
