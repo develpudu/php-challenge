@@ -258,12 +258,185 @@
                 </div>
             </div>
 
-            <!-- Orders List Section (placeholder) -->
+            <!-- Orders List Section -->
             <div x-show="currentSection === 'orders' && isAuthenticated" x-transition>
                 <div class="bg-white shadow rounded-lg">
                     <div class="px-4 py-5 sm:p-6">
-                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Lista de Pedidos</h2>
-                        <p class="text-gray-600">Esta sección se implementará en las siguientes tareas.</p>
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold text-gray-900">Lista de Pedidos</h2>
+                            <button @click="showSection('create-order')" 
+                                    class="btn btn-primary">
+                                + Nuevo Pedido
+                            </button>
+                        </div>
+                        
+                        <!-- Filters Section -->
+                        <div x-data="ordersManager()" x-init="loadOrders()">
+                            <div class="mb-6 bg-gray-50 p-4 rounded-lg">
+                                <h3 class="text-lg font-medium text-gray-900 mb-3">Filtros</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div>
+                                        <label for="filter_id" class="form-label">ID del Pedido</label>
+                                        <input type="text" 
+                                               id="filter_id" 
+                                               x-model="filters.id"
+                                               @input="debounceFilter()"
+                                               class="form-input"
+                                               placeholder="Ej: 123">
+                                    </div>
+                                    
+                                    <div>
+                                        <label for="filter_status" class="form-label">Estado</label>
+                                        <select id="filter_status" 
+                                                x-model="filters.status"
+                                                @change="applyFilters()"
+                                                class="form-input">
+                                            <option value="">Todos los estados</option>
+                                            <option value="pending">Pendiente</option>
+                                            <option value="processing">Procesando</option>
+                                            <option value="shipped">Enviado</option>
+                                            <option value="delivered">Entregado</option>
+                                            <option value="cancelled">Cancelado</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label for="filter_customer" class="form-label">Cliente</label>
+                                        <input type="text" 
+                                               id="filter_customer" 
+                                               x-model="filters.customer"
+                                               @input="debounceFilter()"
+                                               class="form-input"
+                                               placeholder="Nombre o email">
+                                    </div>
+                                    
+                                    <div class="flex items-end">
+                                        <button @click="clearFilters()" 
+                                                class="btn btn-secondary w-full">
+                                            Limpiar Filtros
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Loading State -->
+                            <div x-show="loading" class="text-center py-8">
+                                <div class="spinner mx-auto mb-2"></div>
+                                <p class="text-gray-600">Cargando pedidos...</p>
+                            </div>
+
+                            <!-- Orders Table -->
+                            <div x-show="!loading" class="overflow-x-auto">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th @click="sortBy('id')" class="cursor-pointer hover:bg-gray-100">
+                                                ID 
+                                                <span x-show="sortField === 'id'" x-text="sortDirection === 'asc' ? '↑' : '↓'"></span>
+                                            </th>
+                                            <th @click="sortBy('customer_name')" class="cursor-pointer hover:bg-gray-100">
+                                                Cliente
+                                                <span x-show="sortField === 'customer_name'" x-text="sortDirection === 'asc' ? '↑' : '↓'"></span>
+                                            </th>
+                                            <th @click="sortBy('status')" class="cursor-pointer hover:bg-gray-100">
+                                                Estado
+                                                <span x-show="sortField === 'status'" x-text="sortDirection === 'asc' ? '↑' : '↓'"></span>
+                                            </th>
+                                            <th @click="sortBy('total_amount')" class="cursor-pointer hover:bg-gray-100">
+                                                Total
+                                                <span x-show="sortField === 'total_amount'" x-text="sortDirection === 'asc' ? '↑' : '↓'"></span>
+                                            </th>
+                                            <th @click="sortBy('created_at')" class="cursor-pointer hover:bg-gray-100">
+                                                Fecha
+                                                <span x-show="sortField === 'created_at'" x-text="sortDirection === 'asc' ? '↑' : '↓'"></span>
+                                            </th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="order in paginatedOrders" :key="order.id">
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="font-medium" x-text="order.id"></td>
+                                                <td>
+                                                    <div>
+                                                        <div class="font-medium" x-text="order.customer_name"></div>
+                                                        <div class="text-sm text-gray-500" x-text="order.customer_email"></div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span :class="getStatusBadgeClass(order.status)" 
+                                                          class="badge" 
+                                                          x-text="getStatusLabel(order.status)"></span>
+                                                </td>
+                                                <td class="font-medium" x-text="formatCurrency(order.total_amount)"></td>
+                                                <td class="text-sm text-gray-500" x-text="formatDate(order.created_at)"></td>
+                                                <td>
+                                                    <div class="flex space-x-2">
+                                                        <button @click="viewOrder(order)" 
+                                                                class="text-blue-600 hover:text-blue-800 text-sm">
+                                                            Ver
+                                                        </button>
+                                                        <button @click="updateOrderStatus(order)" 
+                                                                class="text-green-600 hover:text-green-800 text-sm">
+                                                            Estado
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+
+                                <!-- Empty State -->
+                                <div x-show="filteredOrders.length === 0" class="text-center py-8">
+                                    <div class="text-gray-400 text-6xl mb-4">📦</div>
+                                    <h3 class="text-lg font-medium text-gray-900 mb-2">No se encontraron pedidos</h3>
+                                    <p class="text-gray-500 mb-4">
+                                        <span x-show="hasActiveFilters()">Intenta ajustar los filtros de búsqueda.</span>
+                                        <span x-show="!hasActiveFilters()">Aún no hay pedidos creados.</span>
+                                    </p>
+                                    <button x-show="!hasActiveFilters()" 
+                                            @click="showSection('create-order')" 
+                                            class="btn btn-primary">
+                                        Crear Primer Pedido
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Pagination -->
+                            <div x-show="!loading && filteredOrders.length > 0" class="mt-6 flex items-center justify-between">
+                                <div class="text-sm text-gray-700">
+                                    Mostrando 
+                                    <span x-text="((currentPage - 1) * itemsPerPage) + 1"></span>
+                                    a 
+                                    <span x-text="Math.min(currentPage * itemsPerPage, filteredOrders.length)"></span>
+                                    de 
+                                    <span x-text="filteredOrders.length"></span>
+                                    pedidos
+                                </div>
+                                
+                                <div class="flex items-center space-x-2">
+                                    <button @click="previousPage()" 
+                                            :disabled="currentPage === 1"
+                                            class="btn btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Anterior
+                                    </button>
+                                    
+                                    <template x-for="page in visiblePages" :key="page">
+                                        <button @click="goToPage(page)" 
+                                                :class="page === currentPage ? 'btn-primary' : 'btn-secondary'"
+                                                class="btn"
+                                                x-text="page"></button>
+                                    </template>
+                                    
+                                    <button @click="nextPage()" 
+                                            :disabled="currentPage === totalPages"
+                                            class="btn btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Siguiente
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -477,6 +650,227 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Order Detail Section -->
+            <div x-show="currentSection === 'order-detail' && isAuthenticated" x-transition>
+                <div class="bg-white shadow rounded-lg">
+                    <div class="px-4 py-5 sm:p-6">
+                        <div x-data="orderDetail()" x-init="loadOrderDetail()">
+                            <!-- Header -->
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h2 class="text-2xl font-bold text-gray-900">Detalles del Pedido</h2>
+                                    <p class="text-gray-600" x-show="order" x-text="'Pedido #' + (order?.id || '')"></p>
+                                </div>
+                                <div class="flex space-x-3">
+                                    <button @click="showSection('orders')" 
+                                            class="btn btn-secondary">
+                                        ← Volver a Lista
+                                    </button>
+                                    <button x-show="order" 
+                                            @click="updateStatus()" 
+                                            class="btn btn-primary">
+                                        Cambiar Estado
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Loading State -->
+                            <div x-show="loading" class="text-center py-8">
+                                <div class="spinner mx-auto mb-2"></div>
+                                <p class="text-gray-600">Cargando detalles del pedido...</p>
+                            </div>
+
+                            <!-- Order Details -->
+                            <div x-show="!loading && order" class="space-y-6">
+                                <!-- Status and Basic Info -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div class="bg-blue-50 p-4 rounded-lg">
+                                        <h3 class="font-medium text-gray-900 mb-2">Estado Actual</h3>
+                                        <span :class="getStatusBadgeClass(order.status)" 
+                                              class="badge text-lg" 
+                                              x-text="getStatusLabel(order.status)"></span>
+                                    </div>
+                                    
+                                    <div class="bg-green-50 p-4 rounded-lg">
+                                        <h3 class="font-medium text-gray-900 mb-2">Total del Pedido</h3>
+                                        <p class="text-2xl font-bold text-green-600" x-text="formatCurrency(order.total_amount)"></p>
+                                    </div>
+                                    
+                                    <div class="bg-gray-50 p-4 rounded-lg">
+                                        <h3 class="font-medium text-gray-900 mb-2">Fecha de Creación</h3>
+                                        <p class="text-lg" x-text="formatDate(order.created_at)"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Customer Information -->
+                                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                                    <h3 class="text-lg font-medium text-gray-900 mb-4">Información del Cliente</h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700">Nombre Completo</label>
+                                            <p class="mt-1 text-sm text-gray-900" x-text="order.customer_name"></p>
+                                        </div>
+                                        
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700">Email</label>
+                                            <p class="mt-1 text-sm text-gray-900" x-text="order.customer_email"></p>
+                                        </div>
+                                        
+                                        <div x-show="order.customer_phone">
+                                            <label class="block text-sm font-medium text-gray-700">Teléfono</label>
+                                            <p class="mt-1 text-sm text-gray-900" x-text="order.customer_phone"></p>
+                                        </div>
+                                        
+                                        <div class="md:col-span-2">
+                                            <label class="block text-sm font-medium text-gray-700">Dirección de Entrega</label>
+                                            <p class="mt-1 text-sm text-gray-900" x-text="order.delivery_address"></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Order Items -->
+                                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                                    <h3 class="text-lg font-medium text-gray-900 mb-4">Items del Pedido</h3>
+                                    <div class="overflow-x-auto">
+                                        <table class="min-w-full divide-y divide-gray-200">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Producto
+                                                    </th>
+                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        SKU
+                                                    </th>
+                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Cantidad
+                                                    </th>
+                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Precio Unit.
+                                                    </th>
+                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Subtotal
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="bg-white divide-y divide-gray-200">
+                                                <template x-for="item in order.items" :key="item.name">
+                                                    <tr>
+                                                        <td class="px-6 py-4 whitespace-nowrap">
+                                                            <div class="text-sm font-medium text-gray-900" x-text="item.name"></div>
+                                                        </td>
+                                                        <td class="px-6 py-4 whitespace-nowrap">
+                                                            <div class="text-sm text-gray-500" x-text="item.sku || '-'"></div>
+                                                        </td>
+                                                        <td class="px-6 py-4 whitespace-nowrap">
+                                                            <div class="text-sm text-gray-900" x-text="item.quantity"></div>
+                                                        </td>
+                                                        <td class="px-6 py-4 whitespace-nowrap">
+                                                            <div class="text-sm text-gray-900" x-text="formatCurrency(item.price)"></div>
+                                                        </td>
+                                                        <td class="px-6 py-4 whitespace-nowrap">
+                                                            <div class="text-sm font-medium text-gray-900" 
+                                                                 x-text="formatCurrency(item.quantity * item.price)"></div>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                            <tfoot class="bg-gray-50">
+                                                <tr>
+                                                    <td colspan="4" class="px-6 py-4 text-right text-sm font-medium text-gray-900">
+                                                        Total del Pedido:
+                                                    </td>
+                                                    <td class="px-6 py-4 whitespace-nowrap">
+                                                        <div class="text-lg font-bold text-gray-900" x-text="formatCurrency(order.total_amount)"></div>
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- Order Timeline -->
+                                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                                    <h3 class="text-lg font-medium text-gray-900 mb-4">Historial del Pedido</h3>
+                                    <div class="flow-root">
+                                        <ul class="-mb-8">
+                                            <li>
+                                                <div class="relative pb-8">
+                                                    <div class="relative flex space-x-3">
+                                                        <div>
+                                                            <span class="h-8 w-8 rounded-full bg-green-500 flex items-center justify-center ring-8 ring-white">
+                                                                <span class="text-white text-sm">✓</span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
+                                                            <div>
+                                                                <p class="text-sm text-gray-500">Pedido creado</p>
+                                                            </div>
+                                                            <div class="text-right text-sm whitespace-nowrap text-gray-500">
+                                                                <time x-text="formatDate(order.created_at)"></time>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                            
+                                            <li x-show="order.status !== 'pending'">
+                                                <div class="relative pb-8">
+                                                    <div class="relative flex space-x-3">
+                                                        <div>
+                                                            <span :class="order.status === 'cancelled' ? 'bg-red-500' : 'bg-blue-500'" 
+                                                                  class="h-8 w-8 rounded-full flex items-center justify-center ring-8 ring-white">
+                                                                <span class="text-white text-sm" x-text="order.status === 'cancelled' ? '✗' : '⟳'"></span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
+                                                            <div>
+                                                                <p class="text-sm text-gray-500">Estado actualizado a: <span x-text="getStatusLabel(order.status)"></span></p>
+                                                            </div>
+                                                            <div class="text-right text-sm whitespace-nowrap text-gray-500">
+                                                                <time x-text="formatDate(order.updated_at || order.created_at)"></time>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <!-- Navigation -->
+                                <div class="flex justify-between items-center pt-6 border-t border-gray-200">
+                                    <button @click="navigateOrder('previous')" 
+                                            :disabled="!canNavigate('previous')"
+                                            class="btn btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
+                                        ← Pedido Anterior
+                                    </button>
+                                    
+                                    <div class="text-sm text-gray-500">
+                                        <span x-text="'Pedido ' + (currentOrderIndex + 1) + ' de ' + totalOrders"></span>
+                                    </div>
+                                    
+                                    <button @click="navigateOrder('next')" 
+                                            :disabled="!canNavigate('next')"
+                                            class="btn btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Pedido Siguiente →
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Error State -->
+                            <div x-show="!loading && !order" class="text-center py-8">
+                                <div class="text-gray-400 text-6xl mb-4">❌</div>
+                                <h3 class="text-lg font-medium text-gray-900 mb-2">Pedido no encontrado</h3>
+                                <p class="text-gray-500 mb-4">El pedido solicitado no existe o no tienes permisos para verlo.</p>
+                                <button @click="showSection('orders')" class="btn btn-primary">
+                                    Volver a Lista de Pedidos
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </main>
 
@@ -526,6 +920,8 @@
                 
                 // Initialize app
                 init() {
+                    // Store global reference
+                    window.app = this;
                     this.checkAuthStatus();
                     this.loadStats();
                 },
@@ -859,6 +1255,494 @@
             };
 
             return formInstance;
+        }
+
+        // Orders manager component
+        function ordersManager() {
+            return {
+                orders: [],
+                filteredOrders: [],
+                paginatedOrders: [],
+                loading: false,
+                
+                // Filters
+                filters: {
+                    id: '',
+                    status: '',
+                    customer: ''
+                },
+                
+                // Sorting
+                sortField: 'created_at',
+                sortDirection: 'desc',
+                
+                // Pagination
+                currentPage: 1,
+                itemsPerPage: 10,
+                totalPages: 1,
+                
+                // Debounce timer
+                filterTimeout: null,
+
+                async loadOrders() {
+                    this.loading = true;
+                    
+                    try {
+                        const response = await fetch('/orders', {
+                            headers: {
+                                'Authorization': `Bearer ${window.app.authToken}`,
+                                'Content-Type': 'application/json',
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success && data.data) {
+                                this.orders = data.data;
+                                this.applyFilters();
+                            } else {
+                                console.error('Error loading orders:', data.error);
+                                window.app.showAlert('error', 'Error al cargar los pedidos');
+                            }
+                        } else {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                    } catch (error) {
+                        console.error('Error loading orders:', error);
+                        window.app.showAlert('error', 'Error de conexión al cargar pedidos');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                debounceFilter() {
+                    clearTimeout(this.filterTimeout);
+                    this.filterTimeout = setTimeout(() => {
+                        this.applyFilters();
+                    }, 300);
+                },
+
+                applyFilters() {
+                    let filtered = [...this.orders];
+                    
+                    // Filter by ID
+                    if (this.filters.id) {
+                        filtered = filtered.filter(order => 
+                            order.id.toString().includes(this.filters.id)
+                        );
+                    }
+                    
+                    // Filter by status
+                    if (this.filters.status) {
+                        filtered = filtered.filter(order => 
+                            order.status === this.filters.status
+                        );
+                    }
+                    
+                    // Filter by customer
+                    if (this.filters.customer) {
+                        const customerFilter = this.filters.customer.toLowerCase();
+                        filtered = filtered.filter(order => 
+                            order.customer_name.toLowerCase().includes(customerFilter) ||
+                            order.customer_email.toLowerCase().includes(customerFilter)
+                        );
+                    }
+                    
+                    this.filteredOrders = filtered;
+                    this.applySorting();
+                    this.updatePagination();
+                },
+
+                applySorting() {
+                    this.filteredOrders.sort((a, b) => {
+                        let aValue = a[this.sortField];
+                        let bValue = b[this.sortField];
+                        
+                        // Handle different data types
+                        if (this.sortField === 'total_amount') {
+                            aValue = parseFloat(aValue) || 0;
+                            bValue = parseFloat(bValue) || 0;
+                        } else if (this.sortField === 'created_at') {
+                            aValue = new Date(aValue);
+                            bValue = new Date(bValue);
+                        } else if (typeof aValue === 'string') {
+                            aValue = aValue.toLowerCase();
+                            bValue = bValue.toLowerCase();
+                        }
+                        
+                        if (aValue < bValue) {
+                            return this.sortDirection === 'asc' ? -1 : 1;
+                        }
+                        if (aValue > bValue) {
+                            return this.sortDirection === 'asc' ? 1 : -1;
+                        }
+                        return 0;
+                    });
+                },
+
+                sortBy(field) {
+                    if (this.sortField === field) {
+                        this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        this.sortField = field;
+                        this.sortDirection = 'asc';
+                    }
+                    
+                    this.applySorting();
+                    this.updatePagination();
+                },
+
+                updatePagination() {
+                    this.totalPages = Math.ceil(this.filteredOrders.length / this.itemsPerPage);
+                    
+                    // Reset to first page if current page is out of bounds
+                    if (this.currentPage > this.totalPages) {
+                        this.currentPage = 1;
+                    }
+                    
+                    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+                    const endIndex = startIndex + this.itemsPerPage;
+                    this.paginatedOrders = this.filteredOrders.slice(startIndex, endIndex);
+                },
+
+                get visiblePages() {
+                    const pages = [];
+                    const maxVisible = 5;
+                    let start = Math.max(1, this.currentPage - Math.floor(maxVisible / 2));
+                    let end = Math.min(this.totalPages, start + maxVisible - 1);
+                    
+                    // Adjust start if we're near the end
+                    if (end - start + 1 < maxVisible) {
+                        start = Math.max(1, end - maxVisible + 1);
+                    }
+                    
+                    for (let i = start; i <= end; i++) {
+                        pages.push(i);
+                    }
+                    
+                    return pages;
+                },
+
+                goToPage(page) {
+                    this.currentPage = page;
+                    this.updatePagination();
+                },
+
+                previousPage() {
+                    if (this.currentPage > 1) {
+                        this.currentPage--;
+                        this.updatePagination();
+                    }
+                },
+
+                nextPage() {
+                    if (this.currentPage < this.totalPages) {
+                        this.currentPage++;
+                        this.updatePagination();
+                    }
+                },
+
+                clearFilters() {
+                    this.filters = {
+                        id: '',
+                        status: '',
+                        customer: ''
+                    };
+                    this.currentPage = 1;
+                    this.applyFilters();
+                },
+
+                hasActiveFilters() {
+                    return this.filters.id || this.filters.status || this.filters.customer;
+                },
+
+                getStatusLabel(status) {
+                    const statusMap = {
+                        'pending': 'Pendiente',
+                        'processing': 'Procesando',
+                        'shipped': 'Enviado',
+                        'delivered': 'Entregado',
+                        'cancelled': 'Cancelado'
+                    };
+                    return statusMap[status] || status;
+                },
+
+                getStatusBadgeClass(status) {
+                    const classMap = {
+                        'pending': 'badge-pending',
+                        'processing': 'badge-processing',
+                        'shipped': 'badge-shipped',
+                        'delivered': 'badge-delivered',
+                        'cancelled': 'badge-cancelled'
+                    };
+                    return classMap[status] || 'badge-pending';
+                },
+
+                formatCurrency(amount) {
+                    return new Intl.NumberFormat('es-AR', {
+                        style: 'currency',
+                        currency: 'ARS'
+                    }).format(amount || 0);
+                },
+
+                formatDate(dateString) {
+                    const date = new Date(dateString);
+                    return date.toLocaleDateString('es-ES', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                },
+
+                async viewOrder(order) {
+                    // Store selected order for detail view
+                    window.selectedOrder = order;
+                    window.app.showSection('order-detail');
+                },
+
+                async updateOrderStatus(order) {
+                    const newStatus = prompt('Nuevo estado (pending, processing, shipped, delivered, cancelled):', order.status);
+                    
+                    if (newStatus && newStatus !== order.status) {
+                        const validStatuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+                        
+                        if (!validStatuses.includes(newStatus)) {
+                            window.app.showAlert('error', 'Estado inválido');
+                            return;
+                        }
+                        
+                        try {
+                            const response = await fetch(`/orders/${order.id}/status`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Authorization': `Bearer ${window.app.authToken}`,
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ status: newStatus })
+                            });
+                            
+                            if (response.ok) {
+                                const data = await response.json();
+                                if (data.success) {
+                                    window.app.showAlert('success', 'Estado actualizado correctamente');
+                                    this.loadOrders(); // Reload orders
+                                } else {
+                                    window.app.showAlert('error', data.error?.message || 'Error al actualizar estado');
+                                }
+                            } else {
+                                throw new Error(`HTTP ${response.status}`);
+                            }
+                        } catch (error) {
+                            console.error('Error updating order status:', error);
+                            window.app.showAlert('error', 'Error de conexión al actualizar estado');
+                        }
+                    }
+                }
+            };
+        }
+
+        // Order detail component
+        function orderDetail() {
+            return {
+                order: null,
+                loading: false,
+                allOrders: [],
+                currentOrderIndex: 0,
+                totalOrders: 0,
+
+                async loadOrderDetail() {
+                    const selectedOrder = window.selectedOrder;
+                    
+                    if (!selectedOrder) {
+                        window.app.showSection('orders');
+                        return;
+                    }
+
+                    this.loading = true;
+                    
+                    try {
+                        // Load specific order details
+                        const response = await fetch(`/orders/${selectedOrder.id}`, {
+                            headers: {
+                                'Authorization': `Bearer ${window.app.authToken}`,
+                                'Content-Type': 'application/json',
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success && data.data) {
+                                this.order = data.data;
+                                
+                                // Load all orders for navigation
+                                await this.loadAllOrdersForNavigation();
+                            } else {
+                                console.error('Error loading order:', data.error);
+                                window.app.showAlert('error', 'Error al cargar el pedido');
+                            }
+                        } else {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                    } catch (error) {
+                        console.error('Error loading order:', error);
+                        window.app.showAlert('error', 'Error de conexión al cargar el pedido');
+                        this.order = null;
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async loadAllOrdersForNavigation() {
+                    try {
+                        const response = await fetch('/orders', {
+                            headers: {
+                                'Authorization': `Bearer ${window.app.authToken}`,
+                                'Content-Type': 'application/json',
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success && data.data) {
+                                this.allOrders = data.data.sort((a, b) => a.id - b.id);
+                                this.totalOrders = this.allOrders.length;
+                                this.currentOrderIndex = this.allOrders.findIndex(o => o.id === this.order.id);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error loading orders for navigation:', error);
+                    }
+                },
+
+                canNavigate(direction) {
+                    if (direction === 'previous') {
+                        return this.currentOrderIndex > 0;
+                    } else if (direction === 'next') {
+                        return this.currentOrderIndex < this.totalOrders - 1;
+                    }
+                    return false;
+                },
+
+                async navigateOrder(direction) {
+                    let newIndex;
+                    
+                    if (direction === 'previous' && this.canNavigate('previous')) {
+                        newIndex = this.currentOrderIndex - 1;
+                    } else if (direction === 'next' && this.canNavigate('next')) {
+                        newIndex = this.currentOrderIndex + 1;
+                    } else {
+                        return;
+                    }
+                    
+                    const newOrder = this.allOrders[newIndex];
+                    if (newOrder) {
+                        window.selectedOrder = newOrder;
+                        await this.loadOrderDetail();
+                    }
+                },
+
+                async updateStatus() {
+                    const currentStatus = this.order.status;
+                    const statusOptions = [
+                        { value: 'pending', label: 'Pendiente' },
+                        { value: 'processing', label: 'Procesando' },
+                        { value: 'shipped', label: 'Enviado' },
+                        { value: 'delivered', label: 'Entregado' },
+                        { value: 'cancelled', label: 'Cancelado' }
+                    ];
+                    
+                    const optionsText = statusOptions
+                        .map(opt => `${opt.value} - ${opt.label}`)
+                        .join('\n');
+                    
+                    const newStatus = prompt(
+                        `Estado actual: ${this.getStatusLabel(currentStatus)}\n\nSeleccione nuevo estado:\n${optionsText}\n\nIngrese el valor:`,
+                        currentStatus
+                    );
+                    
+                    if (newStatus && newStatus !== currentStatus) {
+                        const validStatuses = statusOptions.map(opt => opt.value);
+                        
+                        if (!validStatuses.includes(newStatus)) {
+                            window.app.showAlert('error', 'Estado inválido');
+                            return;
+                        }
+                        
+                        try {
+                            const response = await fetch(`/orders/${this.order.id}/status`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Authorization': `Bearer ${window.app.authToken}`,
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ status: newStatus })
+                            });
+                            
+                            if (response.ok) {
+                                const data = await response.json();
+                                if (data.success) {
+                                    window.app.showAlert('success', 'Estado actualizado correctamente');
+                                    // Reload order details
+                                    await this.loadOrderDetail();
+                                } else {
+                                    window.app.showAlert('error', data.error?.message || 'Error al actualizar estado');
+                                }
+                            } else {
+                                throw new Error(`HTTP ${response.status}`);
+                            }
+                        } catch (error) {
+                            console.error('Error updating order status:', error);
+                            window.app.showAlert('error', 'Error de conexión al actualizar estado');
+                        }
+                    }
+                },
+
+                getStatusLabel(status) {
+                    const statusMap = {
+                        'pending': 'Pendiente',
+                        'processing': 'Procesando',
+                        'shipped': 'Enviado',
+                        'delivered': 'Entregado',
+                        'cancelled': 'Cancelado'
+                    };
+                    return statusMap[status] || status;
+                },
+
+                getStatusBadgeClass(status) {
+                    const classMap = {
+                        'pending': 'badge-pending',
+                        'processing': 'badge-processing',
+                        'shipped': 'badge-shipped',
+                        'delivered': 'badge-delivered',
+                        'cancelled': 'badge-cancelled'
+                    };
+                    return classMap[status] || 'badge-pending';
+                },
+
+                formatCurrency(amount) {
+                    return new Intl.NumberFormat('es-AR', {
+                        style: 'currency',
+                        currency: 'ARS'
+                    }).format(amount || 0);
+                },
+
+                formatDate(dateString) {
+                    const date = new Date(dateString);
+                    return date.toLocaleDateString('es-ES', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                },
+
+                showSection(section) {
+                    window.app.showSection(section);
+                }
+            };
         }
     </script>
 </body>
