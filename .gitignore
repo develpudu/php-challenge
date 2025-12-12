@@ -1,0 +1,54 @@
+# Dependencies
+/vendor/
+composer.lock
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Logs
+/logs/*.log
+/logs/*.txt
+*.log
+
+# Database
+/data/*.sqlite
+/data/*.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# PHP specific
+*.cache
+.phpunit.result.cache
+/phpunit.xml
+
+# Coverage reports
+/coverage/
+clover.xml
+coverage.xml
+
+# Temporary files
+/tmp/
+/temp/
+
+# Docker volumes
+/docker/data/
+
+# Build artifacts
+/build/
+/dist/
