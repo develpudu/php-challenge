@@ -1,0 +1,710 @@
+openapi: 3.0.3
+info:
+  title: Urbano Express API
+  description: |
+    API REST para la gestión de pedidos de Urbano Express. 
+    
+    Esta API permite la integración entre plataformas e-commerce y el sistema interno 
+    de gestión de envíos, proporcionando endpoints para crear, consultar y gestionar pedidos.
+    
+    ## Autenticación
+    
+    La API utiliza autenticación basada en tokens JWT. Para obtener un token:
+    
+    1. Realiza una petición POST a `/auth/login` con credenciales válidas
+    2. Incluye el token en el header `Authorization: Bearer {token}` en las peticiones protegidas
+    
+    ## Códigos de Estado
+    
+    - `200` - Operación exitosa
+    - `201` - Recurso creado exitosamente  
+    - `400` - Datos de entrada inválidos
+    - `401` - No autenticado
+    - `403` - No autorizado
+    - `404` - Recurso no encontrado
+    - `422` - Error de validación
+    - `500` - Error interno del servidor
+    
+  version: 1.0.0
+  contact:
+    name: Urbano Express API Support
+    email: api-support@urbanoexpress.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8080
+    description: Servidor de desarrollo
+  - url: https://api.urbanoexpress.com
+    description: Servidor de producción
+
+paths:
+  /:
+    get:
+      summary: Información de la API
+      description: Retorna información básica sobre la API y sus endpoints disponibles
+      tags:
+        - General
+      responses:
+        '200':
+          description: Información de la API
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Urbano Express API"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  documentation:
+                    type: string
+                    example: "/docs"
+                  health:
+                    type: string
+                    example: "/health"
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /health:
+    get:
+      summary: Estado de salud de la API
+      description: Endpoint para verificar el estado de salud del servicio
+      tags:
+        - General
+      responses:
+        '200':
+          description: Servicio saludable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "healthy"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2024-12-12T10:30:00Z"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  environment:
+                    type: string
+                    example: "production"
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /auth/login:
+    post:
+      summary: Iniciar sesión
+      description: Autentica un usuario y retorna un token JWT
+      tags:
+        - Autenticación
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                  example: "admin"
+                  description: "Nombre de usuario"
+                password:
+                  type: string
+                  example: "password123"
+                  description: "Contraseña del usuario"
+            examples:
+              admin:
+                summary: Usuario administrador
+                value:
+                  username: "admin"
+                  password: "password123"
+              user:
+                summary: Usuario regular
+                value:
+                  username: "user"
+                  password: "userpass"
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        example: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+                      expires_at:
+                        type: string
+                        format: date-time
+                        example: "2024-12-13T10:30:00Z"
+                      user_id:
+                        type: string
+                        example: "admin"
+                  message:
+                    type: string
+                    example: "Login successful"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /auth/logout:
+    post:
+      summary: Cerrar sesión
+      description: Invalida el token de autenticación actual
+      tags:
+        - Autenticación
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout exitoso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Logout successful"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Token no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /orders:
+    get:
+      summary: Obtener lista de pedidos
+      description: Retorna una lista paginada de todos los pedidos
+      tags:
+        - Pedidos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filtrar por estado del pedido
+          required: false
+          schema:
+            type: string
+            enum: [pending, processing, shipped, delivered, cancelled]
+        - name: limit
+          in: query
+          description: Número máximo de resultados
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: offset
+          in: query
+          description: Número de resultados a omitir
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Lista de pedidos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  pagination:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        example: 25
+                      limit:
+                        type: integer
+                        example: 10
+                      offset:
+                        type: integer
+                        example: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      summary: Crear nuevo pedido
+      description: Crea un nuevo pedido en el sistema
+      tags:
+        - Pedidos
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+            examples:
+              simple_order:
+                summary: Pedido simple
+                value:
+                  customer_name: "Juan Pérez"
+                  customer_email: "juan@email.com"
+                  customer_phone: "+54 11 1234-5678"
+                  delivery_address: "Av. Corrientes 1234, CABA"
+                  items:
+                    - name: "Producto A"
+                      quantity: 2
+                      price: 25.50
+                      sku: "PROD001"
+              multiple_items:
+                summary: Pedido con múltiples items
+                value:
+                  customer_name: "María García"
+                  customer_email: "maria@example.com"
+                  delivery_address: "Calle Falsa 123, Buenos Aires"
+                  items:
+                    - name: "Producto B"
+                      quantity: 1
+                      price: 100.00
+                      sku: "PROD002"
+                    - name: "Producto C"
+                      quantity: 3
+                      price: 15.75
+                      sku: "PROD003"
+      responses:
+        '201':
+          description: Pedido creado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Order'
+                  message:
+                    type: string
+                    example: "Order created successfully"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /orders/{id}:
+    get:
+      summary: Obtener pedido por ID
+      description: Retorna los detalles completos de un pedido específico
+      tags:
+        - Pedidos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID único del pedido
+          schema:
+            type: integer
+            example: 123
+      responses:
+        '200':
+          description: Detalles del pedido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '400':
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Pedido no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /orders/{id}/status:
+    patch:
+      summary: Actualizar estado del pedido
+      description: Actualiza el estado de un pedido específico
+      tags:
+        - Pedidos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID único del pedido
+          schema:
+            type: integer
+            example: 123
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum: [pending, processing, shipped, delivered, cancelled]
+                  example: "processing"
+            examples:
+              processing:
+                summary: Marcar como procesando
+                value:
+                  status: "processing"
+              shipped:
+                summary: Marcar como enviado
+                value:
+                  status: "shipped"
+              delivered:
+                summary: Marcar como entregado
+                value:
+                  status: "delivered"
+      responses:
+        '200':
+          description: Estado actualizado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Order'
+                  message:
+                    type: string
+                    example: "Order status updated successfully"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Pedido no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token JWT obtenido del endpoint `/auth/login`.
+        
+        Ejemplo: `Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...`
+
+  schemas:
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 123
+          description: "ID único del pedido"
+        customer_name:
+          type: string
+          example: "Juan Pérez"
+          description: "Nombre completo del cliente"
+        customer_email:
+          type: string
+          format: email
+          example: "juan@email.com"
+          description: "Email del cliente"
+        customer_phone:
+          type: string
+          example: "+54 11 1234-5678"
+          description: "Teléfono del cliente (opcional)"
+          nullable: true
+        delivery_address:
+          type: string
+          example: "Av. Corrientes 1234, CABA"
+          description: "Dirección completa de entrega"
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+          description: "Lista de items del pedido"
+        total_amount:
+          type: number
+          format: decimal
+          example: 51.00
+          description: "Monto total del pedido"
+        status:
+          type: string
+          enum: [pending, processing, shipped, delivered, cancelled]
+          example: "pending"
+          description: "Estado actual del pedido"
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-12-12T10:30:00Z"
+          description: "Fecha y hora de creación"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-12-12T10:30:00Z"
+          description: "Fecha y hora de última actualización"
+
+    OrderCreate:
+      type: object
+      required:
+        - customer_name
+        - customer_email
+        - delivery_address
+        - items
+      properties:
+        customer_name:
+          type: string
+          minLength: 2
+          maxLength: 255
+          example: "Juan Pérez"
+          description: "Nombre completo del cliente"
+        customer_email:
+          type: string
+          format: email
+          maxLength: 255
+          example: "juan@email.com"
+          description: "Email del cliente"
+        customer_phone:
+          type: string
+          maxLength: 20
+          example: "+54 11 1234-5678"
+          description: "Teléfono del cliente (opcional)"
+        delivery_address:
+          type: string
+          minLength: 10
+          example: "Av. Corrientes 1234, CABA"
+          description: "Dirección completa de entrega"
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderItemCreate'
+          description: "Lista de items del pedido"
+
+    OrderItem:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Producto A"
+          description: "Nombre del producto"
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+          description: "Cantidad del producto"
+        price:
+          type: number
+          format: decimal
+          minimum: 0.01
+          example: 25.50
+          description: "Precio unitario del producto"
+        sku:
+          type: string
+          example: "PROD001"
+          description: "Código SKU del producto (opcional)"
+          nullable: true
+
+    OrderItemCreate:
+      type: object
+      required:
+        - name
+        - quantity
+        - price
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+          example: "Producto A"
+          description: "Nombre del producto"
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+          description: "Cantidad del producto"
+        price:
+          type: number
+          format: decimal
+          minimum: 0.01
+          example: 25.50
+          description: "Precio unitario del producto"
+        sku:
+          type: string
+          maxLength: 50
+          example: "PROD001"
+          description: "Código SKU del producto (opcional)"
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: "VALIDATION_ERROR"
+              description: "Código de error específico"
+            message:
+              type: string
+              example: "Los datos proporcionados no son válidos"
+              description: "Mensaje de error legible"
+            status:
+              type: integer
+              example: 400
+              description: "Código de estado HTTP"
+            details:
+              type: object
+              description: "Detalles adicionales del error (opcional)"
+              additionalProperties: true
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: "VALIDATION_ERROR"
+            message:
+              type: string
+              example: "Los datos proporcionados no son válidos"
+            status:
+              type: integer
+              example: 422
+            details:
+              type: object
+              example:
+                customer_email: ["El email no tiene un formato válido"]
+                items: ["Se requiere al menos un item"]
+              description: "Detalles específicos de validación por campo"
+
+  responses:
+    BadRequest:
+      description: Solicitud inválida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: "BAD_REQUEST"
+              message: "La solicitud no pudo ser procesada"
+              status: 400
+
+    Unauthorized:
+      description: No autenticado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: "UNAUTHORIZED"
+              message: "Token de autenticación requerido"
+              status: 401
+
+    ValidationError:
+      description: Error de validación
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+
+    InternalError:
+      description: Error interno del servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: "INTERNAL_ERROR"
+              message: "Ha ocurrido un error interno"
+              status: 500
+
+tags:
+  - name: General
+    description: Endpoints generales de la API
+  - name: Autenticación
+    description: Endpoints de autenticación y gestión de sesiones
+  - name: Pedidos
+    description: Endpoints para gestión de pedidos

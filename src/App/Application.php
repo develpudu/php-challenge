@@ -114,6 +114,41 @@ class Application
             return $response->withHeader('Content-Type', 'text/html');
         });
 
+        // API Documentation routes
+        $this->app->get('/docs', function (Request $request, Response $response) {
+            $swaggerHtml = $this->generateSwaggerUI();
+            $response->getBody()->write($swaggerHtml);
+            return $response->withHeader('Content-Type', 'text/html');
+        });
+
+        $this->app->get('/docs/openapi.yaml', function (Request $request, Response $response) {
+            $openApiPath = __DIR__ . '/../../docs/api/openapi.yaml';
+            if (file_exists($openApiPath)) {
+                $yamlContent = file_get_contents($openApiPath);
+                $response->getBody()->write($yamlContent);
+                return $response->withHeader('Content-Type', 'application/x-yaml');
+            } else {
+                $response->getBody()->write('OpenAPI specification not found');
+                return $response->withStatus(404);
+            }
+        });
+
+        $this->app->get('/docs/openapi.json', function (Request $request, Response $response) {
+            $openApiPath = __DIR__ . '/../../docs/api/openapi.yaml';
+            if (file_exists($openApiPath)) {
+                $yamlContent = file_get_contents($openApiPath);
+                // Convert YAML to JSON (simple approach)
+                $data = yaml_parse($yamlContent);
+                $jsonContent = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                $response->getBody()->write($jsonContent);
+                return $response->withHeader('Content-Type', 'application/json');
+            } else {
+                $data = ['error' => 'OpenAPI specification not found'];
+                $response->getBody()->write(json_encode($data));
+                return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+            }
+        });
+
         // Authentication routes (public)
         $authController = $this->container->get(\App\Controllers\AuthController::class);
         $this->app->group('/auth', function ($group) use ($authController) {
@@ -158,5 +193,62 @@ class Application
                     ->withStatus(404);
             }
         );
+    }
+
+    private function generateSwaggerUI(): string
+    {
+        return '<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urbano Express API Documentation</title>
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@4.15.5/swagger-ui.css" />
+    <style>
+        html {
+            box-sizing: border-box;
+            overflow: -moz-scrollbars-vertical;
+            overflow-y: scroll;
+        }
+        *, *:before, *:after {
+            box-sizing: inherit;
+        }
+        body {
+            margin:0;
+            background: #fafafa;
+        }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@4.15.5/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@4.15.5/swagger-ui-standalone-preset.js"></script>
+    <script>
+        window.onload = function() {
+            const ui = SwaggerUIBundle({
+                url: "/docs/openapi.yaml",
+                dom_id: "#swagger-ui",
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "StandaloneLayout",
+                tryItOutEnabled: true,
+                supportedSubmitMethods: ["get", "post", "put", "delete", "patch"],
+                onComplete: function() {
+                    console.log("Swagger UI loaded successfully");
+                },
+                onFailure: function(data) {
+                    console.error("Failed to load Swagger UI", data);
+                }
+            });
+        };
+    </script>
+</body>
+</html>';
     }
 }
