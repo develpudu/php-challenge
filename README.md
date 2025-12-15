@@ -150,6 +150,8 @@ Accede al frontend en: `http://localhost:8080`
 
 ## 🧪 Testing
 
+### Tests PHP (PHPUnit)
+
 ```bash
 # Todos los tests
 make test
@@ -164,13 +166,56 @@ make test-integration # Tests de integración
 make test
 ```
 
-### Cobertura de Tests
+#### Cobertura de Tests PHP
 
 - **102 tests** con **53,611 aserciones**
 - Tests unitarios para modelos y servicios
 - Property-based tests para validación de propiedades
 - Tests de integración frontend-backend
 - Tests de completitud de documentación
+
+### Tests Node.js (API Testing)
+
+```bash
+# Navegar al directorio de pruebas
+cd node-test
+
+# Instalar dependencias
+npm install
+
+# Ejecutar todas las pruebas de API
+npm test
+
+# Tests específicos
+npm run test:auth     # Solo autenticación
+npm run test:orders   # Solo pedidos
+```
+
+#### Características del Testing Node.js
+
+- **Pruebas automatizadas** de todos los endpoints
+- **Datos de prueba** desde archivos JSON (`test-data.json`)
+- **Autenticación automática** con JWT
+- **Reportes detallados** con colores y estadísticas
+- **Modos de ejecución** flexibles
+- **25+ pruebas** incluyendo CRUD completo de pedidos
+
+#### Ejemplo de Uso
+
+```bash
+# Configurar URL de la API (opcional)
+export API_URL=http://localhost:8080
+
+# Ejecutar pruebas completas
+cd node-test && npm test
+
+# Salida esperada:
+# ✅ Health check passed
+# ✅ Authentication successful  
+# ✅ Order created successfully: ID 8
+# ✅ Retrieved 7 orders
+# Success Rate: 100.0%
+```
 
 ## 🐳 Docker
 
@@ -271,10 +316,15 @@ php-challenge/
 │   ├── Models/          # Modelos de dominio
 │   ├── Middleware/      # Middleware HTTP
 │   └── Config/          # Configuración
-├── tests/               # Tests
+├── tests/               # Tests PHP (PHPUnit)
 │   ├── Unit/           # Tests unitarios
 │   ├── Property/       # Property-based tests
 │   └── Integration/    # Tests de integración
+├── node-test/          # Tests Node.js (API Testing)
+│   ├── test-api.js     # Script principal de pruebas
+│   ├── test-data.json  # Datos de prueba
+│   ├── package.json    # Configuración Node.js
+│   └── README.md       # Documentación de pruebas
 ├── public/             # Frontend y assets
 ├── docker/             # Configuración Docker
 ├── docs/               # Documentación

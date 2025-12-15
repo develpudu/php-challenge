@@ -1,0 +1,18 @@
+{
+  "name": "urbano-express-api-test",
+  "version": "1.0.0",
+  "description": "Script de prueba para la API de Urbano Express",
+  "main": "test-api.js",
+  "scripts": {
+    "test": "node test-api.js",
+    "test:orders": "node test-api.js --orders-only",
+    "test:auth": "node test-api.js --auth-only"
+  },
+  "keywords": ["api", "test", "urbano-express"],
+  "author": "Urbano Express Team",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "colors": "^1.4.0"
+  }
+}

@@ -52,3 +52,5 @@ coverage.xml
 # Build artifacts
 /build/
 /dist/
+
+/node-test/node_modules/

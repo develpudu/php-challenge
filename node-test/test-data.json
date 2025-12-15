@@ -1,0 +1,104 @@
+{
+  "orders": [
+    {
+      "customer_name": "Juan Pérez",
+      "customer_email": "juan.perez@email.com",
+      "customer_phone": "+54 11 1234-5678",
+      "delivery_address": "Av. Corrientes 1234, CABA, Buenos Aires",
+      "items": [
+        {
+          "name": "Smartphone Samsung Galaxy",
+          "quantity": 1,
+          "price": 299.99,
+          "sku": "PHONE001"
+        },
+        {
+          "name": "Funda Protectora",
+          "quantity": 1,
+          "price": 15.50,
+          "sku": "ACC001"
+        }
+      ]
+    },
+    {
+      "customer_name": "María González",
+      "customer_email": "maria.gonzalez@email.com",
+      "customer_phone": "+54 11 9876-5432",
+      "delivery_address": "Av. Santa Fe 2500, Palermo, CABA",
+      "items": [
+        {
+          "name": "Laptop Dell Inspiron",
+          "quantity": 1,
+          "price": 899.99,
+          "sku": "LAPTOP001"
+        },
+        {
+          "name": "Mouse Inalámbrico",
+          "quantity": 1,
+          "price": 25.00,
+          "sku": "ACC002"
+        }
+      ]
+    },
+    {
+      "customer_name": "Carlos Rodriguez",
+      "customer_email": "carlos.rodriguez@email.com",
+      "customer_phone": "+54 11 5555-1234",
+      "delivery_address": "Av. Rivadavia 5000, Caballito, CABA",
+      "items": [
+        {
+          "name": "Tablet iPad Air",
+          "quantity": 1,
+          "price": 599.99,
+          "sku": "TABLET001"
+        }
+      ]
+    },
+    {
+      "customer_name": "Ana Martínez",
+      "customer_email": "ana.martinez@email.com",
+      "customer_phone": "+54 11 7777-8888",
+      "delivery_address": "Av. Cabildo 1500, Belgrano, CABA",
+      "items": [
+        {
+          "name": "Auriculares Bluetooth",
+          "quantity": 2,
+          "price": 89.99,
+          "sku": "AUDIO001"
+        },
+        {
+          "name": "Cargador Portátil",
+          "quantity": 1,
+          "price": 35.00,
+          "sku": "ACC003"
+        }
+      ]
+    },
+    {
+      "customer_name": "Luis Fernández",
+      "customer_email": "luis.fernandez@email.com",
+      "customer_phone": "+54 11 3333-4444",
+      "delivery_address": "Av. Las Heras 2000, Recoleta, CABA",
+      "items": [
+        {
+          "name": "Monitor 24 pulgadas",
+          "quantity": 1,
+          "price": 199.99,
+          "sku": "MONITOR001"
+        },
+        {
+          "name": "Teclado Mecánico",
+          "quantity": 1,
+          "price": 79.99,
+          "sku": "KB001"
+        },
+        {
+          "name": "Webcam HD",
+          "quantity": 1,
+          "price": 45.00,
+          "sku": "CAM001"
+        }
+      ]
+    }
+  ]
+}
