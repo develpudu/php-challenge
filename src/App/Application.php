@@ -115,8 +115,9 @@ class Application
         });
 
         // API Documentation routes
-        $this->app->get('/docs', function (Request $request, Response $response) {
-            $swaggerHtml = $this->generateSwaggerUI();
+        $self = $this;
+        $this->app->get('/docs', function (Request $request, Response $response) use ($self) {
+            $swaggerHtml = $self->generateSwaggerUI();
             $response->getBody()->write($swaggerHtml);
             return $response->withHeader('Content-Type', 'text/html');
         });
@@ -137,11 +138,23 @@ class Application
             $openApiPath = __DIR__ . '/../../docs/api/openapi.yaml';
             if (file_exists($openApiPath)) {
                 $yamlContent = file_get_contents($openApiPath);
-                // Convert YAML to JSON (simple approach)
-                $data = yaml_parse($yamlContent);
-                $jsonContent = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-                $response->getBody()->write($jsonContent);
-                return $response->withHeader('Content-Type', 'application/json');
+                // Simple YAML to JSON conversion for basic OpenAPI structure
+                try {
+                    if (function_exists('yaml_parse')) {
+                        $data = yaml_parse($yamlContent);
+                    } else {
+                        // Fallback: serve YAML content with JSON content type for Swagger UI
+                        $response->getBody()->write($yamlContent);
+                        return $response->withHeader('Content-Type', 'application/x-yaml');
+                    }
+                    $jsonContent = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                    $response->getBody()->write($jsonContent);
+                    return $response->withHeader('Content-Type', 'application/json');
+                } catch (Exception $e) {
+                    $data = ['error' => 'Error parsing OpenAPI specification'];
+                    $response->getBody()->write(json_encode($data));
+                    return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+                }
             } else {
                 $data = ['error' => 'OpenAPI specification not found'];
                 $response->getBody()->write(json_encode($data));
