@@ -69,6 +69,128 @@
             border: 1px solid #ffeaa7;
             color: #856404;
         }
+        
+        /* Button styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+        
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        
+        /* Form styles */
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 4px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s ease-in-out;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-error {
+            color: #dc2626;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        
+        /* Table styles */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+        }
+        
+        .table th {
+            background-color: #f9fafb;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .table tbody tr:hover {
+            background-color: #f9fafb;
+        }
+        
+        /* Badge styles */
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .badge-processing {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .badge-shipped {
+            background-color: #e0e7ff;
+            color: #3730a3;
+        }
+        
+        .badge-delivered {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-cancelled {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
     </style>
 </head>
 <body class="bg-gray-50 min-h-screen" x-data="app()">
@@ -141,7 +263,7 @@
         <!-- Content Sections -->
         <div class="px-4 py-6 sm:px-0">
             <!-- Login Section -->
-            <div x-show="currentSection === 'login' && !isAuthenticated" x-transition>
+            <div x-show="!isAuthenticated" x-transition>
                 <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
                     <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">Iniciar Sesión</h2>
                     
@@ -191,7 +313,7 @@
             </div>
 
             <!-- Dashboard Section -->
-            <div x-show="currentSection === 'dashboard' && isAuthenticated" x-transition>
+            <div x-show="isAuthenticated && currentSection === 'dashboard'" x-transition>
                 <div class="bg-white overflow-hidden shadow rounded-lg">
                     <div class="px-4 py-5 sm:p-6">
                         <h2 class="text-2xl font-bold text-gray-900 mb-6">Dashboard</h2>
@@ -259,7 +381,7 @@
             </div>
 
             <!-- Orders List Section -->
-            <div x-show="currentSection === 'orders' && isAuthenticated" x-transition>
+            <div x-show="isAuthenticated && currentSection === 'orders'" x-transition>
                 <div class="bg-white shadow rounded-lg">
                     <div class="px-4 py-5 sm:p-6">
                         <div class="flex justify-between items-center mb-6">
@@ -271,7 +393,7 @@
                         </div>
                         
                         <!-- Filters Section -->
-                        <div x-data="ordersManager()" x-init="loadOrders()">
+                        <div x-data="ordersManager()">
                             <div class="mb-6 bg-gray-50 p-4 rounded-lg">
                                 <h3 class="text-lg font-medium text-gray-900 mb-3">Filtros</h3>
                                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -371,15 +493,26 @@
                                                 <td class="font-medium" x-text="formatCurrency(order.total_amount)"></td>
                                                 <td class="text-sm text-gray-500" x-text="formatDate(order.created_at)"></td>
                                                 <td>
-                                                    <div class="flex space-x-2">
+                                                    <div class="flex items-center space-x-3">
+                                                        <!-- View Order Icon -->
                                                         <button @click="viewOrder(order)" 
-                                                                class="text-blue-600 hover:text-blue-800 text-sm">
-                                                            Ver
+                                                                class="text-blue-600 hover:text-blue-800 p-1 rounded hover:bg-blue-50"
+                                                                title="Ver detalles del pedido">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                                            </svg>
                                                         </button>
-                                                        <button @click="updateOrderStatus(order)" 
-                                                                class="text-green-600 hover:text-green-800 text-sm">
-                                                            Estado
-                                                        </button>
+                                                        
+                                                        <!-- Status Select -->
+                                                        <select @change="updateOrderStatusFromSelect(order, $event.target.value); $event.target.value = order.status"
+                                                                :value="order.status"
+                                                                class="text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-blue-500">
+                                                            <option value="pending">Pendiente</option>
+                                                            <option value="processing">Procesando</option>
+                                                            <option value="shipped">Enviado</option>
+                                                            <option value="delivered">Entregado</option>
+                                                            <option value="cancelled">Cancelado</option>
+                                                        </select>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -442,7 +575,7 @@
             </div>
 
             <!-- Create Order Section -->
-            <div x-show="currentSection === 'create-order' && isAuthenticated" x-transition>
+            <div x-show="isAuthenticated && currentSection === 'create-order'" x-transition>
                 <div class="bg-white shadow rounded-lg">
                     <div class="px-4 py-5 sm:p-6">
                         <h2 class="text-2xl font-bold text-gray-900 mb-6">Crear Nuevo Pedido</h2>
@@ -652,27 +785,20 @@
             </div>
 
             <!-- Order Detail Section -->
-            <div x-show="currentSection === 'order-detail' && isAuthenticated" x-transition>
+            <div x-show="isAuthenticated && currentSection === 'order-detail'" x-transition>
                 <div class="bg-white shadow rounded-lg">
                     <div class="px-4 py-5 sm:p-6">
-                        <div x-data="orderDetail()" x-init="loadOrderDetail()">
+                        <div x-data="orderDetail()"
                             <!-- Header -->
                             <div class="flex justify-between items-center mb-6">
                                 <div>
                                     <h2 class="text-2xl font-bold text-gray-900">Detalles del Pedido</h2>
                                     <p class="text-gray-600" x-show="order" x-text="'Pedido #' + (order?.id || '')"></p>
                                 </div>
-                                <div class="flex space-x-3">
-                                    <button @click="showSection('orders')" 
-                                            class="btn btn-secondary">
-                                        ← Volver a Lista
-                                    </button>
-                                    <button x-show="order" 
-                                            @click="updateStatus()" 
-                                            class="btn btn-primary">
-                                        Cambiar Estado
-                                    </button>
-                                </div>
+                                <button @click="showSection('orders')" 
+                                        class="btn btn-secondary">
+                                    ← Volver a Lista
+                                </button>
                             </div>
 
                             <!-- Loading State -->
@@ -682,14 +808,25 @@
                             </div>
 
                             <!-- Order Details -->
-                            <div x-show="!loading && order" class="space-y-6">
+                            <div x-show="!loading && order && order.id" class="space-y-6">
                                 <!-- Status and Basic Info -->
                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                                     <div class="bg-blue-50 p-4 rounded-lg">
                                         <h3 class="font-medium text-gray-900 mb-2">Estado Actual</h3>
-                                        <span :class="getStatusBadgeClass(order.status)" 
-                                              class="badge text-lg" 
-                                              x-text="getStatusLabel(order.status)"></span>
+                                        <div class="space-y-2">
+                                            <span :class="getStatusBadgeClass(order.status)" 
+                                                  class="badge text-lg" 
+                                                  x-text="getStatusLabel(order.status)"></span>
+                                            <select @change="updateStatusFromDetail(order, $event.target.value); $event.target.value = order.status"
+                                                    :value="order.status"
+                                                    class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                                                <option value="pending">Pendiente</option>
+                                                <option value="processing">Procesando</option>
+                                                <option value="shipped">Enviado</option>
+                                                <option value="delivered">Entregado</option>
+                                                <option value="cancelled">Cancelado</option>
+                                            </select>
+                                        </div>
                                     </div>
                                     
                                     <div class="bg-green-50 p-4 rounded-lg">
@@ -859,7 +996,7 @@
                             </div>
 
                             <!-- Error State -->
-                            <div x-show="!loading && !order" class="text-center py-8">
+                            <div x-show="!loading && (!order || !order.id)" class="text-center py-8">
                                 <div class="text-gray-400 text-6xl mb-4">❌</div>
                                 <h3 class="text-lg font-medium text-gray-900 mb-2">Pedido no encontrado</h3>
                                 <p class="text-gray-500 mb-4">El pedido solicitado no existe o no tienes permisos para verlo.</p>
@@ -900,7 +1037,7 @@
                 currentUser: '',
                 authToken: '',
                 
-                // UI state
+                // UI state  
                 currentSection: 'login',
                 globalLoading: false,
                 
@@ -920,10 +1057,13 @@
                 
                 // Initialize app
                 init() {
+                    console.log('Initializing Urbano Express app...');
                     // Store global reference
                     window.app = this;
+                    this.globalLoading = false; // Ensure loading is off initially
                     this.checkAuthStatus();
                     this.loadStats();
+                    console.log('App initialized. Current section:', this.currentSection);
                 },
                 
                 // Check if user is already authenticated
@@ -931,11 +1071,20 @@
                     const token = localStorage.getItem('auth_token');
                     const user = localStorage.getItem('current_user');
                     
+                    console.log('Checking auth status:', { token: !!token, user });
+                    
                     if (token && user) {
                         this.authToken = token;
                         this.currentUser = user;
                         this.isAuthenticated = true;
                         this.currentSection = 'dashboard';
+                        console.log('User authenticated, showing dashboard');
+                    } else {
+                        this.isAuthenticated = false;
+                        this.currentSection = 'login';
+                        this.authToken = '';
+                        this.currentUser = '';
+                        console.log('User not authenticated, showing login');
                     }
                 },
                 
@@ -1019,9 +1168,13 @@
                 
                 // Load dashboard stats
                 async loadStats() {
-                    if (!this.isAuthenticated) return;
+                    if (!this.isAuthenticated) {
+                        console.log('Not authenticated, skipping stats load');
+                        return;
+                    }
                     
                     try {
+                        console.log('Loading stats...');
                         const response = await fetch('/orders', {
                             headers: {
                                 'Authorization': `Bearer ${this.authToken}`,
@@ -1032,10 +1185,11 @@
                         if (response.ok) {
                             const data = await response.json();
                             if (data.success && data.data) {
-                                const orders = data.data;
+                                const orders = data.data.orders || data.data;
                                 this.stats.totalOrders = orders.length;
                                 this.stats.deliveredOrders = orders.filter(o => o.status === 'delivered').length;
                                 this.stats.pendingOrders = orders.filter(o => o.status === 'pending').length;
+                                console.log('Stats loaded:', this.stats);
                             }
                         }
                     } catch (error) {
@@ -1047,6 +1201,19 @@
                 showSection(section) {
                     this.currentSection = section;
                     this.hideAlert();
+                    
+                    // Trigger data loading for specific sections
+                    if (section === 'orders' && this.isAuthenticated) {
+                        this.$nextTick(() => {
+                            const ordersComponent = document.querySelector('[x-data*="ordersManager"]');
+                            if (ordersComponent && ordersComponent._x_dataStack) {
+                                const ordersManager = ordersComponent._x_dataStack[0];
+                                if (ordersManager && ordersManager.loadOrders) {
+                                    ordersManager.loadOrders();
+                                }
+                            }
+                        });
+                    }
                 },
                 
                 // Alert functions
@@ -1285,6 +1452,10 @@
                 filterTimeout: null,
 
                 async loadOrders() {
+                    if (!window.app?.isAuthenticated) {
+                        return;
+                    }
+                    
                     this.loading = true;
                     
                     try {
@@ -1298,7 +1469,7 @@
                         if (response.ok) {
                             const data = await response.json();
                             if (data.success && data.data) {
-                                this.orders = data.data;
+                                this.orders = data.data.orders || data.data;
                                 this.applyFilters();
                             } else {
                                 console.error('Error loading orders:', data.error);
@@ -1500,6 +1671,17 @@
                     // Store selected order for detail view
                     window.selectedOrder = order;
                     window.app.showSection('order-detail');
+                    
+                    // Trigger order detail loading after section change
+                    setTimeout(() => {
+                        const orderDetailComponent = document.querySelector('[x-data*="orderDetail"]');
+                        if (orderDetailComponent && orderDetailComponent._x_dataStack) {
+                            const component = orderDetailComponent._x_dataStack[0];
+                            if (component && component.loadOrderDetail) {
+                                component.loadOrderDetail();
+                            }
+                        }
+                    }, 100);
                 },
 
                 async updateOrderStatus(order) {
@@ -1513,6 +1695,36 @@
                             return;
                         }
                         
+                        try {
+                            const response = await fetch(`/orders/${order.id}/status`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Authorization': `Bearer ${window.app.authToken}`,
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ status: newStatus })
+                            });
+                            
+                            if (response.ok) {
+                                const data = await response.json();
+                                if (data.success) {
+                                    window.app.showAlert('success', 'Estado actualizado correctamente');
+                                    this.loadOrders(); // Reload orders
+                                } else {
+                                    window.app.showAlert('error', data.error?.message || 'Error al actualizar estado');
+                                }
+                            } else {
+                                throw new Error(`HTTP ${response.status}`);
+                            }
+                        } catch (error) {
+                            console.error('Error updating order status:', error);
+                            window.app.showAlert('error', 'Error de conexión al actualizar estado');
+                        }
+                    }
+                },
+
+                async updateOrderStatusFromSelect(order, newStatus) {
+                    if (newStatus && newStatus !== order.status) {
                         try {
                             const response = await fetch(`/orders/${order.id}/status`, {
                                 method: 'PATCH',
@@ -1556,42 +1768,16 @@
                     const selectedOrder = window.selectedOrder;
                     
                     if (!selectedOrder) {
-                        window.app.showSection('orders');
+                        window.app?.showSection('orders');
                         return;
                     }
 
-                    this.loading = true;
+                    // Use the selected order data directly
+                    this.order = selectedOrder;
+                    this.loading = false;
                     
-                    try {
-                        // Load specific order details
-                        const response = await fetch(`/orders/${selectedOrder.id}`, {
-                            headers: {
-                                'Authorization': `Bearer ${window.app.authToken}`,
-                                'Content-Type': 'application/json',
-                            }
-                        });
-                        
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.success && data.data) {
-                                this.order = data.data;
-                                
-                                // Load all orders for navigation
-                                await this.loadAllOrdersForNavigation();
-                            } else {
-                                console.error('Error loading order:', data.error);
-                                window.app.showAlert('error', 'Error al cargar el pedido');
-                            }
-                        } else {
-                            throw new Error(`HTTP ${response.status}`);
-                        }
-                    } catch (error) {
-                        console.error('Error loading order:', error);
-                        window.app.showAlert('error', 'Error de conexión al cargar el pedido');
-                        this.order = null;
-                    } finally {
-                        this.loading = false;
-                    }
+                    // Load all orders for navigation
+                    await this.loadAllOrdersForNavigation();
                 },
 
                 async loadAllOrdersForNavigation() {
@@ -1606,7 +1792,7 @@
                         if (response.ok) {
                             const data = await response.json();
                             if (data.success && data.data) {
-                                this.allOrders = data.data.sort((a, b) => a.id - b.id);
+                                this.allOrders = (data.data.orders || data.data).sort((a, b) => a.id - b.id);
                                 this.totalOrders = this.allOrders.length;
                                 this.currentOrderIndex = this.allOrders.findIndex(o => o.id === this.order.id);
                             }
@@ -1643,61 +1829,7 @@
                     }
                 },
 
-                async updateStatus() {
-                    const currentStatus = this.order.status;
-                    const statusOptions = [
-                        { value: 'pending', label: 'Pendiente' },
-                        { value: 'processing', label: 'Procesando' },
-                        { value: 'shipped', label: 'Enviado' },
-                        { value: 'delivered', label: 'Entregado' },
-                        { value: 'cancelled', label: 'Cancelado' }
-                    ];
-                    
-                    const optionsText = statusOptions
-                        .map(opt => `${opt.value} - ${opt.label}`)
-                        .join('\n');
-                    
-                    const newStatus = prompt(
-                        `Estado actual: ${this.getStatusLabel(currentStatus)}\n\nSeleccione nuevo estado:\n${optionsText}\n\nIngrese el valor:`,
-                        currentStatus
-                    );
-                    
-                    if (newStatus && newStatus !== currentStatus) {
-                        const validStatuses = statusOptions.map(opt => opt.value);
-                        
-                        if (!validStatuses.includes(newStatus)) {
-                            window.app.showAlert('error', 'Estado inválido');
-                            return;
-                        }
-                        
-                        try {
-                            const response = await fetch(`/orders/${this.order.id}/status`, {
-                                method: 'PATCH',
-                                headers: {
-                                    'Authorization': `Bearer ${window.app.authToken}`,
-                                    'Content-Type': 'application/json',
-                                },
-                                body: JSON.stringify({ status: newStatus })
-                            });
-                            
-                            if (response.ok) {
-                                const data = await response.json();
-                                if (data.success) {
-                                    window.app.showAlert('success', 'Estado actualizado correctamente');
-                                    // Reload order details
-                                    await this.loadOrderDetail();
-                                } else {
-                                    window.app.showAlert('error', data.error?.message || 'Error al actualizar estado');
-                                }
-                            } else {
-                                throw new Error(`HTTP ${response.status}`);
-                            }
-                        } catch (error) {
-                            console.error('Error updating order status:', error);
-                            window.app.showAlert('error', 'Error de conexión al actualizar estado');
-                        }
-                    }
-                },
+
 
                 getStatusLabel(status) {
                     const statusMap = {
@@ -1741,6 +1873,37 @@
 
                 showSection(section) {
                     window.app.showSection(section);
+                },
+
+                async updateStatusFromDetail(order, newStatus) {
+                    if (newStatus && newStatus !== order.status) {
+                        try {
+                            const response = await fetch(`/orders/${order.id}/status`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Authorization': `Bearer ${window.app.authToken}`,
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ status: newStatus })
+                            });
+                            
+                            if (response.ok) {
+                                const data = await response.json();
+                                if (data.success) {
+                                    window.app.showAlert('success', 'Estado actualizado correctamente');
+                                    // Update the order object directly
+                                    this.order.status = newStatus;
+                                } else {
+                                    window.app.showAlert('error', data.error?.message || 'Error al actualizar estado');
+                                }
+                            } else {
+                                throw new Error(`HTTP ${response.status}`);
+                            }
+                        } catch (error) {
+                            console.error('Error updating order status:', error);
+                            window.app.showAlert('error', 'Error de conexión al actualizar estado');
+                        }
+                    }
                 }
             };
         }
