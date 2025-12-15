@@ -57,7 +57,9 @@ COPY docker/php/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 RUN mkdir -p /var/log/supervisor \
     && mkdir -p /var/run/php \
     && mkdir -p /var/www/html/logs \
-    && mkdir -p /var/www/html/data
+    && mkdir -p /var/www/html/data \
+    && chown -R www:www /var/run/php \
+    && chmod 755 /var/run/php
 
 # Expose port
 EXPOSE 80

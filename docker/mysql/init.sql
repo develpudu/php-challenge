@@ -43,6 +43,7 @@ INSERT IGNORE INTO orders (customer_name, customer_email, customer_phone, delive
 ('María García', 'maria@example.com', '+54 11 8765-4321', 'Calle Falsa 123, Buenos Aires', '[{"name": "Producto B", "quantity": 1, "price": 100.00, "sku": "PROD002"}]', 100.00, 'processing'),
 ('Carlos López', 'carlos@example.com', NULL, 'Av. Santa Fe 5678, CABA', '[{"name": "Producto C", "quantity": 3, "price": 15.75, "sku": "PROD003"}]', 47.25, 'shipped');
 
--- Create user for application (if needed)
--- GRANT ALL PRIVILEGES ON urbano_express.* TO 'urbano'@'%' IDENTIFIED BY 'password';
--- FLUSH PRIVILEGES;
+-- Create user for application
+CREATE USER IF NOT EXISTS 'urbano'@'%' IDENTIFIED BY 'password';
+GRANT ALL PRIVILEGES ON urbano_express.* TO 'urbano'@'%';
+FLUSH PRIVILEGES;
