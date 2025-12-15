@@ -29,6 +29,7 @@ class Migration
         try {
             $this->createOrdersTable();
             $this->createAuthTokensTable();
+            $this->createSQLiteIndexes();
             return true;
         } catch (PDOException $e) {
             throw new RuntimeException("Migration failed: " . $e->getMessage(), 0, $e);
