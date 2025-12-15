@@ -26,7 +26,7 @@ API REST para la gestión de pedidos de Urbano Express, desarrollada en PHP con 
 
 ```bash
 # Clonar el repositorio
-git clone <repository-url>
+git clone https://github.com/develpudu/php-challenge
 cd php-challenge
 
 # Configurar variables de entorno
@@ -294,7 +294,7 @@ composer cs-fix
 
 ## 📝 Changelog
 
-### v1.0.0 - 2024-12-12
+### v1.0.0 - 15-12-2025
 
 - ✅ API REST completa con autenticación JWT
 - ✅ Frontend interactivo con HTMX/AlpineJS
